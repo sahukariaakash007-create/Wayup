@@ -80,22 +80,37 @@ wayup-flask/
 
 ---
 
+
 ## Running Locally
 
-1. Open the project directory:
-   ```powershell
-   cd C:\Users\sahuk\.gemini\antigravity\scratch\wayup-flask
-   ```
+### 1. Open the project folder
 
-2. Activate the virtual environment (or create one and install dependencies):
-   ```powershell
-   .\.venv\Scripts\Activate.ps1
-   pip install -r requirements.txt
-   ```
+Download the repository and open the project folder in VS Code.
 
-3. Start the Flask server:
-   ```powershell
-   python app.py
-   ```
+### 2. Create a virtual environment
 
-4. Open `http://127.0.0.1:5000` in your browser and register a student or organizer account to get started.
+```bash
+python -m venv .venv
+```
+
+### 3. Activate the virtual environment
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+```
+
+### 4. Install dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 5. Run the application
+
+```bash
+python app.py
+```
+
+### 6. Open the website
+
+Visit http://127.0.0.1:5000 and register as a student or organizer.
