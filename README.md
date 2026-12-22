@@ -85,7 +85,11 @@ wayup-flask/
 
 ### 1. Open the project folder
 
-Download the repository and open the project folder in VS Code.
+Open the project folder in VS Code, or navigate to it in PowerShell:
+
+```powershell
+cd "C:\Users\sahuk\OneDrive\Documents\Wayup"
+```
 
 ### 2. Create a virtual environment
 
