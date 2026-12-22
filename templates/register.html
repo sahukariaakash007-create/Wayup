@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Register – WayUp{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="form-shell wide">
+    <div class="panel panel-accent">
+      <div class="panel-header">
+        <div>
+          <h1 style="font-size: 1.4rem; margin-bottom: 0.15rem;">Create an Account</h1>
+          <p style="margin: 0; font-size: 0.88rem; color: #667385;">Register as a student or as a company/college organizer.</p>
+        </div>
+      </div>
+
+      <div class="role-tabs" role="tablist" aria-label="Registration account type">
+        <button type="button" role="tab" aria-selected="{{ 'true' if selected_role == 'student' else 'false' }}" class="role-tab {% if selected_role == 'student' %}active{% endif %}" data-role-switch="student">
+          Student Registration
+        </button>
+        <button type="button" role="tab" aria-selected="{{ 'true' if selected_role == 'admin' else 'false' }}" class="role-tab {% if selected_role == 'admin' %}active{% endif %}" data-role-switch="admin">
+          Organizer (Admin) Registration
+        </button>
+      </div>
+
+      <form action="{{ url_for('register') }}" method="POST" data-inline-validate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="role" id="roleInput" value="{{ selected_role }}">
+
+        <fieldset class="form-fieldset">
+          <legend>Account Details</legend>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="name">Full Name</label>
+              <input type="text" id="name" name="name" class="form-control" value="{{ form_data.get('name', '') }}" required>
+            </div>
+            <div class="form-group">
+              <label for="email">Email Address</label>
+              <input type="email" id="email" name="email" class="form-control" value="{{ form_data.get('email', '') }}" placeholder="you@college.edu" required autocomplete="email">
+            </div>
+            <div class="form-group">
+              <label for="password">Password</label>
+              <input type="password" id="password" name="password" class="form-control" minlength="6" placeholder="Minimum 6 characters" required autocomplete="new-password">
+            </div>
+            <div class="form-group">
+              <label for="confirm_password">Confirm Password</label>
+              <input type="password" id="confirm_password" name="confirm_password" class="form-control" minlength="6" required autocomplete="new-password">
+            </div>
+          </div>
+        </fieldset>
+
+        <!-- Student-specific fields -->
+        <div data-role-panel="student" style="{% if selected_role != 'student' %}display: none;{% endif %}">
+          <fieldset class="form-fieldset">
+            <legend>Academic Details &amp; Skills</legend>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label for="college">College Name</label>
+                <input type="text" id="college" name="college" class="form-control" value="{{ form_data.get('college', '') }}" required>
+              </div>
+              <div class="form-group">
+                <label for="branch">Branch / Department</label>
+                <input type="text" id="branch" name="branch" class="form-control" value="{{ form_data.get('branch', '') }}" required>
+              </div>
+              <div class="form-group">
+                <label for="graduation_year">Graduation Year</label>
+                <input type="number" id="graduation_year" name="graduation_year" class="form-control" min="2000" max="2040" value="{{ form_data.get('graduation_year', '2027') }}" required>
+              </div>
+              <div class="form-group full">
+                <label for="skills">Skills (comma-separated)</label>
+                <input type="text" id="skills" name="skills" class="form-control" value="{{ form_data.get('skills', '') }}" placeholder="Python, HTML, CSS, SQL">
+                <span class="form-hint">Used to calculate your match percentage on opportunities.</span>
+              </div>
+              <div class="form-group full">
+                <label for="interests">Interests (optional)</label>
+                <input type="text" id="interests" name="interests" class="form-control" value="{{ form_data.get('interests', '') }}" placeholder="Web development, hackathons, data analysis">
+              </div>
+            </div>
+          </fieldset>
+        </div>
+
+        <!-- Admin / Organizer-specific fields -->
+        <div data-role-panel="admin" style="{% if selected_role != 'admin' %}display: none;{% endif %}">
+          <div class="note-box">
+            <strong>Note:</strong> For demonstration purposes, organizer accounts are active immediately after registration. Production deployments should verify organizer accounts first.
+          </div>
+          <fieldset class="form-fieldset">
+            <legend>Organization Details</legend>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="organizer_type">Organizer Type</label>
+                <select id="organizer_type" name="organizer_type" class="form-control" required>
+                  <option value="company_manager" {% if form_data.get('organizer_type') == 'company_manager' %}selected{% endif %}>Company Manager (Posts Internships)</option>
+                  <option value="college_organizer" {% if form_data.get('organizer_type') == 'college_organizer' %}selected{% endif %}>College Organizer (Posts Hackathons)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="organization_name">Company or College Name</label>
+                <input type="text" id="organization_name" name="organization_name" class="form-control" value="{{ form_data.get('organization_name', '') }}" required>
+              </div>
+              <div class="form-group full">
+                <label for="organization_description">Organization Description</label>
+                <textarea id="organization_description" name="organization_description" class="form-control" required>{{ form_data.get('organization_description', '') }}</textarea>
+              </div>
+            </div>
+          </fieldset>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 0.25rem;">Create Account</button>
+      </form>
+
+      <p class="form-footer-note">
+        Already registered? <a href="{{ url_for('login', role=selected_role) }}">Log in here</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

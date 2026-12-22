@@ -1,0 +1,23 @@
+{# Shared compact sidebar for Organizer (Admin) pages #}
+<aside class="sidebar" aria-label="Organizer menu">
+  <div class="sidebar-identity">
+    <div class="sidebar-avatar teal" aria-hidden="true">{{ (current_user['organization_name'] or current_user['name'])[0]|upper }}</div>
+    <div>
+      <strong>{{ current_user['organization_name'] or current_user['name'] }}</strong>
+      <span>{{ 'Company Manager' if current_user['organizer_type'] == 'company_manager' else 'College Organizer' }}</span>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="{{ url_for('admin_dashboard') }}" class="sidebar-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}" {% if request.endpoint == 'admin_dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+    <a href="{{ url_for('create_opportunity') }}" class="sidebar-link {% if request.endpoint == 'create_opportunity' %}active{% endif %}" {% if request.endpoint == 'create_opportunity' %}aria-current="page"{% endif %}>
+      {{ 'Post Internship' if current_user['organizer_type'] == 'company_manager' else 'Post Hackathon' }}
+    </a>
+    <a href="{{ url_for('manage_opportunities') }}" class="sidebar-link {% if request.endpoint in ('manage_opportunities', 'edit_opportunity') %}active{% endif %}" {% if request.endpoint in ('manage_opportunities', 'edit_opportunity') %}aria-current="page"{% endif %}>Manage Listings</a>
+    <a href="{{ url_for('view_applicants') }}" class="sidebar-link {% if request.endpoint == 'view_applicants' %}active{% endif %}" {% if request.endpoint == 'view_applicants' %}aria-current="page"{% endif %}>View Applicants</a>
+    <a href="{{ url_for('org_profile') }}" class="sidebar-link {% if request.endpoint == 'org_profile' %}active{% endif %}" {% if request.endpoint == 'org_profile' %}aria-current="page"{% endif %}>Organization Profile</a>
+  </nav>
+  <div class="sidebar-meta">
+    <div><strong>Contact:</strong> {{ current_user['name'] }}</div>
+    <div><strong>Posts:</strong> {{ 'Internships' if current_user['organizer_type'] == 'company_manager' else 'Hackathons' }}</div>
+  </div>
+</aside>

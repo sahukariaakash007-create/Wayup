@@ -1,0 +1,23 @@
+# Python & virtual environment
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local SQLite database
+wayup.db
+*.db-journal
+
+# Secrets & Google Cloud service account keys (NEVER commit these!)
+.env
+*.pem
+*service-account*.json
+*service_account*.json
+*credentials*.json
+*firebase*.json
+
+# Additional database and Firebase files
+*.db
+*.sqlite3
+*adminsdk*.json
+*.bak
+*.sqbpro

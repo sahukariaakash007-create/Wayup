@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}My Applications – WayUp{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="portal-layout">
+    {% include "_student_sidebar.html" %}
+
+    <div class="portal-main">
+      <div class="page-header">
+        <div>
+          <h1>My Applications</h1>
+          <p>Current status of internships and hackathons you have applied to.</p>
+        </div>
+        <a href="{{ url_for('explore') }}" class="btn btn-primary btn-sm">Explore Opportunities</a>
+      </div>
+
+      <div class="summary-row" aria-label="Application status counts">
+        <div class="summary-cell">
+          <div class="summary-num">{{ status_counts.all }}</div>
+          <div class="summary-label">Total Submitted</div>
+        </div>
+        <div class="summary-cell amber">
+          <div class="summary-num">{{ status_counts.Unverified + status_counts.Pending }}</div>
+          <div class="summary-label">Unverified / Pending</div>
+        </div>
+        <div class="summary-cell green">
+          <div class="summary-num">{{ status_counts.Confirmed }}</div>
+          <div class="summary-label">Confirmed / Accepted</div>
+        </div>
+        <div class="summary-cell red">
+          <div class="summary-num">{{ status_counts.Rejected }}</div>
+          <div class="summary-label">Rejected</div>
+        </div>
+      </div>
+
+      {% if applications %}
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Opportunity</th>
+                <th>Registration ID</th>
+                <th>Type</th>
+                <th>Organization</th>
+                <th>Match</th>
+                <th>Applied On</th>
+                <th>Deadline</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for item in applications %}
+                <tr>
+                  <td><strong><a href="{{ url_for('opportunity_detail', opp_id=item.id) }}">{{ item.title }}</a></strong></td>
+                  <td><code>{{ item.registration_code or '—' }}</code></td>
+                  <td><span class="cat-label {{ item.category }}">{% if item.category == 'hackathon' %}Hackathon{% else %}Internship{% endif %}</span></td>
+                  <td>{{ item.org_display }}</td>
+                  <td>
+                    <span class="match-score {% if item.match.percentage >= 70 %}high{% elif item.match.percentage < 40 %}low{% endif %}">{{ item.match.percentage_display }}%</span>
+                  </td>
+                  <td>{{ item.applied_at }}</td>
+                  <td>{{ item.deadline }}</td>
+                  <td>
+                    <span class="status-label {{ item.status|lower|replace(' ', '-') }}">{{ item.status }}</span>
+                    {% if item.status == 'Registration unverified' %}
+                      <div class="table-sub">Awaiting organizer confirmation</div>
+                    {% endif %}
+                  </td>
+                  <td><a href="{{ url_for('opportunity_detail', opp_id=item.id) }}" class="btn btn-secondary btn-sm">Details</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <h3>No applications yet</h3>
+          <p>Browse open hackathons and internships to submit your first application.</p>
+          <a href="{{ url_for('explore') }}" class="btn btn-primary btn-sm">Explore Opportunities</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

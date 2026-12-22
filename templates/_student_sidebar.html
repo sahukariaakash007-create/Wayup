@@ -1,0 +1,25 @@
+{# Shared compact sidebar for Student pages #}
+<aside class="sidebar" aria-label="Student menu">
+  <div class="sidebar-identity">
+    <div class="sidebar-avatar" aria-hidden="true">{{ current_user['name'][0]|upper }}</div>
+    <div>
+      <strong>{{ current_user['name'] }}</strong>
+      <span>Student &middot; {{ current_user['branch'] or 'Profile' }}</span>
+    </div>
+  </div>
+  <nav class="sidebar-nav">
+    <a href="{{ url_for('student_dashboard') }}" class="sidebar-link {% if request.endpoint == 'student_dashboard' %}active{% endif %}" {% if request.endpoint == 'student_dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+    <a href="{{ url_for('explore') }}" class="sidebar-link {% if request.endpoint in ('explore', 'opportunity_detail') %}active{% endif %}">Explore Opportunities</a>
+    <a href="{{ url_for('my_applications') }}" class="sidebar-link {% if request.endpoint == 'my_applications' %}active{% endif %}" {% if request.endpoint == 'my_applications' %}aria-current="page"{% endif %}>My Applications</a>
+    <a href="{{ url_for('saved_opportunities') }}" class="sidebar-link {% if request.endpoint == 'saved_opportunities' %}active{% endif %}" {% if request.endpoint == 'saved_opportunities' %}aria-current="page"{% endif %}>Saved Opportunities</a>
+    <a href="{{ url_for('student_profile') }}" class="sidebar-link {% if request.endpoint == 'student_profile' %}active{% endif %}" {% if request.endpoint == 'student_profile' %}aria-current="page"{% endif %}>My Profile</a>
+  </nav>
+  {% if current_user['college'] %}
+    <div class="sidebar-meta">
+      <div><strong>College:</strong> {{ current_user['college'] }}</div>
+      {% if current_user['graduation_year'] %}
+        <div><strong>Class of:</strong> {{ current_user['graduation_year'] }}</div>
+      {% endif %}
+    </div>
+  {% endif %}
+</aside>

@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}My Profile – WayUp{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="portal-layout">
+    {% include "_student_sidebar.html" %}
+
+    <div class="portal-main">
+      <div class="page-header">
+        <div>
+          <h1>My Profile</h1>
+          <p>Update your academic details and skills. Match scores recalculate automatically when you save.</p>
+        </div>
+      </div>
+
+      <div class="panel">
+        <form action="{{ url_for('student_profile') }}" method="POST" data-inline-validate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <fieldset class="form-fieldset">
+            <legend>Basic Information</legend>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="name">Full Name</label>
+                <input type="text" id="name" name="name" class="form-control" value="{{ student['name'] }}" required>
+              </div>
+              <div class="form-group">
+                <label for="email_display">Email Address (read-only)</label>
+                <input type="email" id="email_display" class="form-control" value="{{ student['email'] }}" disabled>
+              </div>
+              <div class="form-group full">
+                <label for="college">College Name</label>
+                <input type="text" id="college" name="college" class="form-control" value="{{ student['college'] or '' }}" required>
+              </div>
+              <div class="form-group">
+                <label for="branch">Branch / Department</label>
+                <input type="text" id="branch" name="branch" class="form-control" value="{{ student['branch'] or '' }}" required>
+              </div>
+              <div class="form-group">
+                <label for="graduation_year">Graduation Year</label>
+                <input type="number" id="graduation_year" name="graduation_year" class="form-control" min="2000" max="2040" value="{{ student['graduation_year'] or 2027 }}" required>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="form-fieldset">
+            <legend>Skills &amp; Interests</legend>
+            <div class="form-group">
+              <label for="skills">Skills (comma-separated)</label>
+              <input type="text" id="skills" name="skills" class="form-control" value="{{ student['skills'] or '' }}" placeholder="Python, HTML, CSS, JavaScript, SQL">
+              <span class="form-hint">Comparison is case-insensitive and duplicate entries are removed.</span>
+            </div>
+
+            <div class="form-group">
+              <span style="font-size: 0.82rem; font-weight: 600; color: #4B596C;">Currently saved skills:</span>
+              <div class="skill-tags" style="margin-top: 0.25rem;">
+                {% if skills_list %}
+                  {% for skill in skills_list %}
+                    <span class="skill-tag">{{ skill }}</span>
+                  {% endfor %}
+                {% else %}
+                  <span class="skill-tag neutral">No skills added yet</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="interests">Interests</label>
+              <textarea id="interests" name="interests" class="form-control">{{ student['interests'] or '' }}</textarea>
+            </div>
+          </fieldset>
+
+          <div class="action-row">
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+            <a href="{{ url_for('student_dashboard') }}" class="btn btn-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

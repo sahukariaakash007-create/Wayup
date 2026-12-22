@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}Student Dashboard – WayUp{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="portal-layout">
+    {% include "_student_sidebar.html" %}
+
+    <div class="portal-main">
+      <div class="page-header">
+        <div>
+          <h1>Welcome, {{ student['name'] }}</h1>
+          <p>Your application summary and opportunities matched to your saved skills.</p>
+        </div>
+        <div class="action-row">
+          <a href="{{ url_for('explore') }}" class="btn btn-primary btn-sm">Explore Opportunities</a>
+          <a href="{{ url_for('student_profile') }}" class="btn btn-secondary btn-sm">Update Profile</a>
+        </div>
+      </div>
+
+      <div class="summary-row" aria-label="Application summary">
+        <div class="summary-cell">
+          <div class="summary-num">{{ stats.total_applications }}</div>
+          <div class="summary-label">Total Applications</div>
+        </div>
+        <div class="summary-cell amber">
+          <div class="summary-num">{{ stats.pending_applications }}</div>
+          <div class="summary-label">Pending</div>
+        </div>
+        <div class="summary-cell green">
+          <div class="summary-num">{{ stats.accepted_applications }}</div>
+          <div class="summary-label">Accepted</div>
+        </div>
+        <div class="summary-cell teal">
+          <div class="summary-num">{{ stats.saved_count }}</div>
+          <div class="summary-label">Saved Opportunities</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Your Skills</h2>
+          <a href="{{ url_for('student_profile') }}" class="btn btn-secondary btn-sm">Edit Skills</a>
+        </div>
+        <div class="skill-tags">
+          {% if student_skills %}
+            {% for skill in student_skills %}
+              <span class="skill-tag">{{ skill }}</span>
+            {% endfor %}
+          {% else %}
+            <span class="skill-tag neutral">No skills added yet. Update your profile to see skill match scores.</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Recommended Hackathons</h2>
+          <a href="{{ url_for('explore', category='hackathon') }}" class="btn btn-secondary btn-sm">All Hackathons</a>
+        </div>
+        {% if recommended_hackathons %}
+          <div class="opp-list">
+            {% for opp in recommended_hackathons %}
+              {% include "_opportunity_card.html" %}
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="margin-bottom: 0;">No active hackathons posted yet.</p>
+        {% endif %}
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Recommended Internships</h2>
+          <a href="{{ url_for('explore', category='internship') }}" class="btn btn-secondary btn-sm">All Internships</a>
+        </div>
+        {% if recommended_internships %}
+          <div class="opp-list">
+            {% for opp in recommended_internships %}
+              {% include "_opportunity_card.html" %}
+            {% endfor %}
+          </div>
+        {% else %}
+          <p style="margin-bottom: 0;">No active internships posted yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

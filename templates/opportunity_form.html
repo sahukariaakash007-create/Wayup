@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% set is_edit = (mode == 'edit') %}
+{% set is_internship = (category == 'internship') %}
+{% block title %}{{ 'Edit' if is_edit else 'Post' }} {{ 'Internship' if is_internship else 'Hackathon' }} – WayUp{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="portal-layout">
+    {% include "_admin_sidebar.html" %}
+
+    <div class="portal-main">
+      <div class="page-header">
+        <div>
+          <h1>{{ 'Edit' if is_edit else 'Post' }} {{ 'Internship' if is_internship else 'Hackathon' }}</h1>
+          <p>Saved listings appear immediately on the Explore Opportunities page.</p>
+        </div>
+        <a href="{{ url_for('manage_opportunities') }}" class="btn btn-secondary btn-sm">Back to Listings</a>
+      </div>
+
+      <div class="panel">
+        <form action="{{ url_for('edit_opportunity', opp_id=opp_id) if is_edit else url_for('create_opportunity') }}" method="POST" data-inline-validate>
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+          <fieldset class="form-fieldset">
+            <legend>Basic Details</legend>
+            <div class="form-grid">
+              <div class="form-group full">
+                <label for="title">{{ 'Internship Title' if is_internship else 'Hackathon Name' }}</label>
+                <input type="text" id="title" name="title" class="form-control" value="{{ form_data.get('title', '') }}"
+                       placeholder="{{ 'e.g., Python Web Development Intern' if is_internship else 'e.g., Campus Innovation Hackathon' }}" required>
+              </div>
+
+              <div class="form-group">
+                <label for="organization_name">{{ 'Company Name' if is_internship else 'College Name' }}</label>
+                <input type="text" id="organization_name" name="organization_name" class="form-control" value="{{ form_data.get('organization_name', '') }}" required>
+              </div>
+
+              <div class="form-group">
+                <label for="mode">{{ 'Work Mode' if is_internship else 'Event Mode' }}</label>
+                <select id="mode" name="mode" class="form-control" required>
+                  {% for m in allowed_modes %}
+                    <option value="{{ m }}" {% if form_data.get('mode') == m %}selected{% endif %}>{{ m }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="form-group full">
+                <label for="description">Description</label>
+                <textarea id="description" name="description" class="form-control" required>{{ form_data.get('description', '') }}</textarea>
+              </div>
+
+              <div class="form-group full">
+                <label for="required_skills">Required Skills (comma-separated)</label>
+                <input type="text" id="required_skills" name="required_skills" class="form-control" value="{{ form_data.get('required_skills', '') }}" placeholder="Python, HTML, CSS, SQL">
+                <span class="form-hint">Leave blank if no specific skills are required.</span>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="form-fieldset">
+            <legend>Schedule &amp; Compensation</legend>
+            <div class="form-grid">
+              <div class="form-group">
+                <label for="location">Location</label>
+                <input type="text" id="location" name="location" class="form-control" value="{{ form_data.get('location', '') }}" required>
+              </div>
+
+              <div class="form-group">
+                <label for="deadline">{{ 'Application Deadline' if is_internship else 'Registration Deadline' }}</label>
+                <input type="date" id="deadline" name="deadline" class="form-control" value="{{ form_data.get('deadline', '') }}" required>
+                <span class="form-hint">Today is {{ today_iso }}. Use today or a future date to keep applications open.</span>
+              </div>
+
+              <div class="form-group full">
+                <label for="registration_link">Registration URL</label>
+                <input type="url" id="registration_link" name="registration_link" class="form-control"
+                       value="{{ form_data.get('registration_link', '') or '' }}"
+                       placeholder="https://organizer-site.example/register" required>
+                <span class="form-hint">Enter the official HTTP/HTTPS registration URL. Clicking Apply opens this link in a new tab.</span>
+              </div>
+
+              {% if is_internship %}
+                <div class="form-group">
+                  <label for="duration">Duration</label>
+                  <input type="text" id="duration" name="duration" class="form-control" value="{{ form_data.get('duration', '') }}" placeholder="e.g., 3 Months" required>
+                </div>
+                <div class="form-group">
+                  <label for="stipend_or_prize">Stipend</label>
+                  <input type="text" id="stipend_or_prize" name="stipend_or_prize" class="form-control" value="{{ form_data.get('stipend_or_prize', '') }}" placeholder="e.g., ₹15,000 / month" required>
+                </div>
+              {% else %}
+                <div class="form-group">
+                  <label for="event_date">Event Date</label>
+                  <input type="date" id="event_date" name="event_date" class="form-control" value="{{ form_data.get('event_date', '') }}" required>
+                </div>
+                <div class="form-group">
+                  <label for="stipend_or_prize">Prize Amount</label>
+                  <input type="text" id="stipend_or_prize" name="stipend_or_prize" class="form-control" value="{{ form_data.get('stipend_or_prize', '') }}" placeholder="e.g., ₹50,000 Prize Pool" required>
+                </div>
+                <div class="form-group full">
+                  <label for="team_size">Team Size</label>
+                  <input type="text" id="team_size" name="team_size" class="form-control" value="{{ form_data.get('team_size', '') }}" placeholder="e.g., 2-4 Members" required>
+                </div>
+              {% endif %}
+            </div>
+          </fieldset>
+
+          <div class="action-row">
+            <button type="submit" class="btn btn-primary">
+              {{ 'Save Changes' if is_edit else ('Post Internship' if is_internship else 'Post Hackathon') }}
+            </button>
+            <a href="{{ url_for('manage_opportunities') }}" class="btn btn-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

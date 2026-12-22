@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Explore Opportunities – WayUp{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="page-header">
+    <div>
+      <h1>Explore Opportunities</h1>
+      <p>
+        {% if is_student %}
+          Hackathons and internships sorted by your skill match percentage.
+        {% else %}
+          Browse active internships and hackathons posted by organizers. Log in as a student to see match scores.
+        {% endif %}
+      </p>
+    </div>
+    {% if not current_user %}
+      <a href="{{ url_for('login', role='student') }}" class="btn btn-secondary btn-sm">Student Log In</a>
+    {% endif %}
+  </div>
+
+  <form action="{{ url_for('explore') }}" method="GET" class="filter-bar">
+    <div class="filter-grid">
+      <div class="form-group">
+        <label for="searchQ">Search</label>
+        <input type="text" id="searchQ" name="q" class="form-control" value="{{ filters.q }}" placeholder="Title, organization, location, or skill (press /)" title="Press / to focus search">
+      </div>
+
+      <div class="form-group">
+        <label for="filterCategory">Category</label>
+        <select id="filterCategory" name="category" class="form-control">
+          <option value="">All Categories</option>
+          <option value="hackathon" {% if filters.category == 'hackathon' %}selected{% endif %}>Hackathons</option>
+          <option value="internship" {% if filters.category == 'internship' %}selected{% endif %}>Internships</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="filterSkill">Skill</label>
+        <select id="filterSkill" name="skill" class="form-control">
+          <option value="">All Skills</option>
+          {% for skill in skill_options %}
+            <option value="{{ skill }}" {% if filters.skill|lower == skill|lower %}selected{% endif %}>{{ skill }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="filterMode">Mode</label>
+        <select id="filterMode" name="mode" class="form-control">
+          <option value="">All Modes</option>
+          {% for mode in mode_options %}
+            <option value="{{ mode }}" {% if filters.mode|lower == mode|lower %}selected{% endif %}>{{ mode }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="action-row">
+        <button type="submit" class="btn btn-primary">Filter</button>
+        <a href="{{ url_for('explore') }}" class="btn btn-secondary">Reset</a>
+      </div>
+    </div>
+
+    <div class="filter-tabs">
+      <div class="tab-links" role="navigation" aria-label="Filter by category">
+        <a href="{{ url_for('explore', q=filters.q, skill=filters.skill, mode=filters.mode, hide_expired='1' if filters.hide_expired else None) }}"
+           class="tab-link {% if not filters.category %}active{% endif %}">All ({{ counts.all }})</a>
+        <a href="{{ url_for('explore', category='hackathon', q=filters.q, skill=filters.skill, mode=filters.mode, hide_expired='1' if filters.hide_expired else None) }}"
+           class="tab-link {% if filters.category == 'hackathon' %}active{% endif %}">Hackathons ({{ counts.hackathon }})</a>
+        <a href="{{ url_for('explore', category='internship', q=filters.q, skill=filters.skill, mode=filters.mode, hide_expired='1' if filters.hide_expired else None) }}"
+           class="tab-link {% if filters.category == 'internship' %}active{% endif %}">Internships ({{ counts.internship }})</a>
+      </div>
+
+      <label class="checkbox-label">
+        <input type="checkbox" name="hide_expired" value="1" id="hideExpiredCheckbox" {% if filters.hide_expired %}checked{% endif %}>
+        Hide expired opportunities
+      </label>
+    </div>
+  </form>
+
+  {% if opportunities %}
+    <div class="opp-list">
+      {% for opp in opportunities %}
+        {% include "_opportunity_card.html" %}
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No opportunities found</h3>
+      <p>No listings match your current search or filters. Clear the filters to see all posted opportunities.</p>
+      <a href="{{ url_for('explore') }}" class="btn btn-primary btn-sm">Show All Opportunities</a>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

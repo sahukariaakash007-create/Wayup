@@ -1,0 +1,92 @@
+{# Reusable compact opportunity row: Title, Organization, Location, Deadline, Skills, Match score #}
+<article class="opp-row {{ opp.category }} {% if opp.expired %}expired{% endif %}">
+  <div>
+    <div class="opp-row-head">
+      <h3 class="opp-title">
+        <a href="{{ url_for('opportunity_detail', opp_id=opp.id) }}">{{ opp.title }}</a>
+      </h3>
+      <span class="cat-label {{ opp.category }}">
+        {% if opp.category == 'hackathon' %}Hackathon{% else %}Internship{% endif %}
+      </span>
+      {% if opp.expired %}
+        <span class="status-label expired">Expired</span>
+      {% elif opp.applied_status %}
+        <span class="status-label {{ opp.applied_status|lower|replace(' ', '-') }}">{{ opp.applied_status }}</span>
+      {% endif %}
+    </div>
+
+    <p class="opp-org">{{ opp.org_display }}</p>
+
+    <div class="opp-details-line">
+      <span>Location: <strong>{{ opp.location }}</strong> ({{ opp.mode }})</span>
+      {% if opp.category == 'hackathon' and opp.event_date %}
+        <span>Event Date: <strong>{{ opp.event_date }}</strong></span>
+      {% endif %}
+      <span>{% if opp.category == 'hackathon' %}Registration Deadline:{% else %}Deadline:{% endif %} <strong>{{ opp.deadline }}</strong>{% if opp.expired %} — Closed{% endif %}</span>
+      {% if opp.stipend_or_prize %}
+        <span>{% if opp.category == 'hackathon' %}Prize:{% else %}Stipend:{% endif %} <strong>{{ opp.stipend_or_prize }}</strong></span>
+      {% endif %}
+    </div>
+
+    <div class="skill-tags">
+      {% if opp.skills_list %}
+        {% for skill in opp.skills_list %}
+          <span class="skill-tag">{{ skill }}</span>
+        {% endfor %}
+      {% else %}
+        <span class="skill-tag neutral">No specific skills required</span>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="opp-row-side">
+    {% if current_user and current_user['role'] == 'student' %}
+      {% set pct = opp.match.percentage %}
+      {% set tone = 'high' if pct >= 70 else ('mid' if pct >= 40 else 'low') %}
+      <div class="match-inline">
+        <div class="match-row">
+          <span>Skill match</span>
+          <span class="match-score {{ tone }}">{{ opp.match.percentage_display }}%</span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100">
+          <div class="progress-fill {{ tone }}" style="width: {{ pct }}%;"></div>
+        </div>
+      </div>
+    {% endif %}
+
+    <div class="opp-row-actions">
+      <a href="{{ url_for('opportunity_detail', opp_id=opp.id) }}" class="btn btn-secondary btn-sm">Details</a>
+
+      {% if current_user and current_user['role'] == 'student' %}
+        {% if opp.expired %}
+          <button type="button" class="btn btn-secondary btn-sm" disabled>Closed</button>
+        {% elif not opp.has_valid_reg_url %}
+          <span class="table-sub" style="margin: 0; color: #B42318;">Registration link not available</span>
+          <button type="button" class="btn btn-secondary btn-sm" disabled>Apply</button>
+        {% else %}
+          <form action="{{ url_for('apply_opportunity', opp_id=opp.id) }}" method="POST" class="inline-form" target="_blank" rel="noopener noreferrer">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-primary btn-sm">
+              {% if opp.applied_status %}Open Link{% else %}Apply{% endif %}
+            </button>
+          </form>
+        {% endif %}
+
+        <form action="{{ url_for('toggle_save_opportunity', opp_id=opp.id) }}" method="POST" class="inline-form">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-sm {% if opp.is_saved %}btn-saved{% else %}btn-secondary{% endif %}">
+            {% if opp.is_saved %}Saved{% else %}Save{% endif %}
+          </button>
+        </form>
+      {% elif not current_user %}
+        {% if opp.expired %}
+          <button type="button" class="btn btn-secondary btn-sm" disabled>Closed</button>
+        {% elif not opp.has_valid_reg_url %}
+          <button type="button" class="btn btn-secondary btn-sm" disabled>Link unavailable</button>
+        {% else %}
+          <a href="{{ url_for('login', role='student', next=url_for('opportunity_detail', opp_id=opp.id)) }}" class="btn btn-primary btn-sm">Apply</a>
+        {% endif %}
+      {% endif %}
+    </div>
+  </div>
+</article>

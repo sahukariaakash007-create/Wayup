@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}Registration Records – WayUp{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="portal-layout">
+    {% include "_admin_sidebar.html" %}
+
+    <div class="portal-main">
+      <div class="page-header">
+        <div>
+          <h1>{% if selected_opp %}Registration Records: {{ selected_opp['title'] }}{% else %}Registration Records{% endif %}</h1>
+          <p>
+            <strong>{{ unique_count }}</strong> unique student{% if unique_count != 1 %}s{% endif %} recorded.
+            External link visits stay <strong>Registration unverified</strong> until you verify them and update the status.
+          </p>
+        </div>
+        <a href="{{ url_for('manage_opportunities') }}" class="btn btn-secondary btn-sm">Back to Listings</a>
+      </div>
+
+      {% if my_opps %}
+        <div class="tab-links" style="margin-bottom: 0.9rem;">
+          <a href="{{ url_for('view_applicants') }}" class="tab-link {% if not selected_opp %}active{% endif %}">All Listings</a>
+          {% for o in my_opps %}
+            <a href="{{ url_for('view_applicants', opp_id=o['id']) }}" class="tab-link {% if selected_opp and selected_opp['id'] == o['id'] %}active{% endif %}">
+              {{ o['title'] }}
+            </a>
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      {% if applicants %}
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Opportunity</th>
+                <th>Skills &amp; Match</th>
+                <th>Registration Status</th>
+                <th>Update Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for app_row in applicants %}
+                <tr>
+                  <td>
+                    <strong>{{ app_row.student_name }}</strong>
+                    <div class="table-sub">{{ app_row.college }} &middot; {{ app_row.branch }}</div>
+                    <div class="table-sub">Class of {{ app_row.graduation_year }}</div>
+                  </td>
+                  <td>
+                    <strong><a href="{{ url_for('opportunity_detail', opp_id=app_row.opp_id) }}">{{ app_row.opp_title }}</a></strong>
+                    <div class="table-sub">Clicked {{ app_row.applied_at }}</div>
+                  </td>
+                  <td style="max-width: 240px;">
+                    <div class="skill-tags" style="margin-bottom: 0.25rem;">
+                      {% if app_row.skills_list %}
+                        {% for skill in app_row.skills_list %}
+                          <span class="skill-tag {% if skill|lower in app_row.matching_lower %}match{% else %}neutral{% endif %}">{{ skill }}</span>
+                        {% endfor %}
+                      {% else %}
+                        <span class="skill-tag neutral">No skills listed</span>
+                      {% endif %}
+                    </div>
+                    <span class="match-score {% if app_row.match.percentage >= 70 %}high{% elif app_row.match.percentage < 40 %}low{% endif %}">
+                      {{ app_row.match.percentage_display }}% match
+                    </span>
+                  </td>
+                  <td><span class="status-label {{ app_row.status|lower|replace(' ', '-') }}">{{ app_row.status }}</span></td>
+                  <td>
+                    <form action="{{ url_for('update_application_status', app_id=app_row.application_id) }}" method="POST" class="status-form">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <select name="status" class="status-select" aria-label="Status for {{ app_row.student_name }}">
+                        {% for st in valid_statuses %}
+                          <option value="{{ st }}" {% if app_row.status == st %}selected{% endif %}>{{ st }}</option>
+                        {% endfor %}
+                      </select>
+                      <button type="submit" class="btn btn-primary btn-sm">Update</button>
+                    </form>
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty-state">
+          <h3>No registration records yet</h3>
+          <p>When students click Apply on {% if selected_opp %}this listing{% else %}your opportunities{% endif %}, their details will appear here.</p>
+          <a href="{{ url_for('manage_opportunities') }}" class="btn btn-secondary btn-sm">Back to Listings</a>
+        </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

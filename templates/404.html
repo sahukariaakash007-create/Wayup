@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Page Not Found – WayUp{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="empty-state" style="max-width: 480px; margin: 2rem auto;">
+    <h1 style="margin-bottom: 0.35rem;">404 — Page Not Found</h1>
+    <p>The page you requested does not exist or may have been removed.</p>
+    <div class="action-row" style="justify-content: center;">
+      <a href="{{ url_for('index') }}" class="btn btn-primary btn-sm">Home</a>
+      <a href="{{ url_for('explore') }}" class="btn btn-secondary btn-sm">Explore Opportunities</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

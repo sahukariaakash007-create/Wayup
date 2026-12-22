@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}WayUp – Find hackathons and internships that match your skills{% endblock %}
+
+{% block content %}
+<div class="container">
+  <section class="home-hero">
+    <div>
+      <span class="home-eyebrow">Campus Opportunity Portal</span>
+      <h1>Find hackathons and internships that match your skills.</h1>
+      <p>
+        WayUp connects students with company managers offering internships and college organizers conducting hackathons, using a transparent rule-based skill match.
+      </p>
+      <div class="action-row">
+        <a href="{{ url_for('explore') }}" class="btn btn-primary btn-lg">Explore Opportunities</a>
+        {% if current_user %}
+          <a href="{{ url_for('student_dashboard' if current_user['role'] == 'student' else 'admin_dashboard') }}" class="btn btn-secondary btn-lg">Open Dashboard</a>
+        {% else %}
+          <a href="{{ url_for('register') }}" class="btn btn-secondary btn-lg">Create Account</a>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="home-stats-panel" aria-label="Portal overview">
+      <div class="home-stats-title">Live in WayUp</div>
+      <div class="home-stats-grid">
+        <div class="home-stat-box">
+          <strong>{{ stats.internships }}</strong>
+          <span>Internships</span>
+        </div>
+        <div class="home-stat-box">
+          <strong>{{ stats.hackathons }}</strong>
+          <span>Hackathons</span>
+        </div>
+        <div class="home-stat-box">
+          <strong>{{ stats.organizers }}</strong>
+          <span>Organizers</span>
+        </div>
+        <div class="home-stat-box">
+          <strong>{{ stats.students }}</strong>
+          <span>Students</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-header">
+      <h2>Current Opportunities</h2>
+      <a href="{{ url_for('explore') }}" class="btn btn-secondary btn-sm">View All</a>
+    </div>
+
+    {% if featured %}
+      <div class="opp-list">
+        {% for opp in featured %}
+          {% include "_opportunity_card.html" %}
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state" style="border: none; padding: 1.5rem 0.5rem;">
+        <h3>No active opportunities posted yet</h3>
+        <p>Opportunities added by company managers and college organizers appear here automatically.</p>
+        {% if current_user and current_user['role'] == 'admin' %}
+          <a href="{{ url_for('create_opportunity') }}" class="btn btn-primary btn-sm">
+            {{ 'Post Internship' if current_user['organizer_type'] == 'company_manager' else 'Post Hackathon' }}
+          </a>
+        {% elif not current_user %}
+          <a href="{{ url_for('register', role='admin') }}" class="btn btn-secondary btn-sm">Register as Organizer</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="two-col-info">
+    <div class="role-guide-card">
+      <h3>For Students</h3>
+      <ul>
+        <li>Add your college, branch, graduation year, and skills.</li>
+        <li>Compare your skills against required skills on each listing.</li>
+        <li>Apply to active opportunities and save listings for later.</li>
+        <li>Track Pending, Accepted, and Rejected decisions in My Applications.</li>
+      </ul>
+    </div>
+    <div class="role-guide-card organizer">
+      <h3>For Company Managers &amp; College Organizers</h3>
+      <ul>
+        <li>Company managers post and manage internship listings.</li>
+        <li>College organizers post and manage hackathon listings.</li>
+        <li>Review applicants ranked by skill match percentage.</li>
+        <li>Update application statuses directly from View Applicants.</li>
+      </ul>
+    </div>
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}WayUp – Student Opportunity Discovery{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%232855A6'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='Arial,sans-serif' font-size='18' font-weight='bold' fill='white'%3EW%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand" aria-label="WayUp Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 19V5"></path>
+            <path d="M6 11l6-6 6 6"></path>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-wordmark">WayUp</span>
+          <span class="brand-sub">Student Opportunity Portal</span>
+        </span>
+      </a>
+
+      <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">
+        Menu
+      </button>
+
+      <div class="nav-collapse" id="navCollapse">
+        <nav class="nav-links" aria-label="Primary navigation">
+          <a href="{{ url_for('index') }}" class="nav-link {% if request.endpoint == 'index' %}active{% endif %}" {% if request.endpoint == 'index' %}aria-current="page"{% endif %}>Home</a>
+          <a href="{{ url_for('explore') }}" class="nav-link {% if request.endpoint in ('explore', 'opportunity_detail') %}active{% endif %}" {% if request.endpoint in ('explore', 'opportunity_detail') %}aria-current="page"{% endif %}>Explore Opportunities</a>
+
+          {% if current_user and current_user['role'] == 'student' %}
+            <a href="{{ url_for('student_dashboard') }}" class="nav-link {% if request.endpoint == 'student_dashboard' %}active{% endif %}" {% if request.endpoint == 'student_dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+            <a href="{{ url_for('my_applications') }}" class="nav-link {% if request.endpoint == 'my_applications' %}active{% endif %}" {% if request.endpoint == 'my_applications' %}aria-current="page"{% endif %}>My Applications</a>
+            <a href="{{ url_for('saved_opportunities') }}" class="nav-link {% if request.endpoint == 'saved_opportunities' %}active{% endif %}" {% if request.endpoint == 'saved_opportunities' %}aria-current="page"{% endif %}>Saved</a>
+            <a href="{{ url_for('student_profile') }}" class="nav-link {% if request.endpoint == 'student_profile' %}active{% endif %}" {% if request.endpoint == 'student_profile' %}aria-current="page"{% endif %}>My Profile</a>
+          {% elif current_user and current_user['role'] == 'admin' %}
+            <a href="{{ url_for('admin_dashboard') }}" class="nav-link {% if request.endpoint == 'admin_dashboard' %}active{% endif %}" {% if request.endpoint == 'admin_dashboard' %}aria-current="page"{% endif %}>Dashboard</a>
+            <a href="{{ url_for('create_opportunity') }}" class="nav-link {% if request.endpoint == 'create_opportunity' %}active{% endif %}" {% if request.endpoint == 'create_opportunity' %}aria-current="page"{% endif %}>
+              {{ 'Post Internship' if current_user['organizer_type'] == 'company_manager' else 'Post Hackathon' }}
+            </a>
+            <a href="{{ url_for('manage_opportunities') }}" class="nav-link {% if request.endpoint in ('manage_opportunities', 'edit_opportunity') %}active{% endif %}" {% if request.endpoint in ('manage_opportunities', 'edit_opportunity') %}aria-current="page"{% endif %}>Manage Listings</a>
+            <a href="{{ url_for('view_applicants') }}" class="nav-link {% if request.endpoint == 'view_applicants' %}active{% endif %}" {% if request.endpoint == 'view_applicants' %}aria-current="page"{% endif %}>View Applicants</a>
+            <a href="{{ url_for('org_profile') }}" class="nav-link {% if request.endpoint == 'org_profile' %}active{% endif %}" {% if request.endpoint == 'org_profile' %}aria-current="page"{% endif %}>Organization Profile</a>
+          {% endif %}
+        </nav>
+
+        <div class="nav-actions">
+          {% if current_user %}
+            <span class="user-chip">
+              <span class="user-chip-avatar" aria-hidden="true">{{ current_user['name'][0]|upper }}</span>
+              <span>{{ current_user['name'].split()[0] }}</span>
+            </span>
+            <form action="{{ url_for('logout') }}" method="POST" class="inline-form">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-secondary btn-sm">Log Out</button>
+            </form>
+          {% else %}
+            <a href="{{ url_for('login') }}" class="btn btn-secondary btn-sm">Log In</a>
+            <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">Register</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </header>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="container flash-stack" role="status" aria-live="polite">
+        {% for category, message in messages %}
+          <div class="alert alert-{{ category }}">
+            <span>{{ message }}</span>
+            <button type="button" class="alert-close" aria-label="Dismiss message">&times;</button>
+          </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+
+  <main class="main-content {% block main_class %}{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div><strong>WayUp</strong> &middot; Intelligent Student Opportunity Discovery</div>
+      <div>Built with HTML, CSS, JavaScript, Python Flask and SQLite.</div>
+    </div>
+  </footer>
+
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

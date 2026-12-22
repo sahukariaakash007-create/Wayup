@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Log In – WayUp{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="form-shell">
+    <div class="panel panel-accent">
+      <div class="panel-header">
+        <div>
+          <h1 style="font-size: 1.4rem; margin-bottom: 0.15rem;">Log In</h1>
+          <p style="margin: 0; font-size: 0.88rem; color: #667385;">Select your account type and enter your email and password.</p>
+        </div>
+      </div>
+
+      <div class="role-tabs" role="tablist" aria-label="Account type">
+        <button type="button" role="tab" aria-selected="{{ 'true' if selected_role == 'student' else 'false' }}" class="role-tab {% if selected_role == 'student' %}active{% endif %}" data-role-switch="student">
+          Student Login
+        </button>
+        <button type="button" role="tab" aria-selected="{{ 'true' if selected_role == 'admin' else 'false' }}" class="role-tab {% if selected_role == 'admin' %}active{% endif %}" data-role-switch="admin">
+          Admin Login
+        </button>
+      </div>
+
+      <form action="{{ url_for('login') }}" method="POST" data-inline-validate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="role" id="roleInput" value="{{ selected_role }}">
+        {% if next_url %}
+          <input type="hidden" name="next" value="{{ next_url }}">
+        {% endif %}
+
+        <div class="form-group">
+          <label for="email">Email Address</label>
+          <input type="email" id="email" name="email" class="form-control" value="{{ email }}" placeholder="you@example.com" required autocomplete="email">
+        </div>
+
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" required autocomplete="current-password">
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" style="width: 100%; margin-top: 0.25rem;">Log In</button>
+      </form>
+
+      <p class="form-footer-note">
+        Do not have an account yet?
+        <a href="{{ url_for('register', role='student') }}">Register as Student</a>
+        &middot;
+        <a href="{{ url_for('register', role='admin') }}">Register as Organizer</a>
+      </p>
+    </div>
+  </div>
+</div>
+{% endblock %}

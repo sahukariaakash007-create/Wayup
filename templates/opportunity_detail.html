@@ -1,0 +1,237 @@
+{% extends "base.html" %}
+{% block title %}{{ opp.title }} – WayUp{% endblock %}
+
+{% block content %}
+<div class="container">
+  <a href="{{ url_for('explore') }}" class="breadcrumb">&larr; Back to Explore Opportunities</a>
+
+  <div class="detail-grid">
+    <div class="panel">
+      <div class="action-row" style="margin-bottom: 0.55rem;">
+        <span class="cat-label {{ opp.category }}">
+          {% if opp.category == 'hackathon' %}Hackathon{% else %}Internship{% endif %}
+        </span>
+        {% if opp.expired %}
+          <span class="status-label expired">Deadline Passed — Closed</span>
+        {% endif %}
+      </div>
+
+      <h1 style="margin-bottom: 0.25rem;">{{ opp.title }}</h1>
+      <p style="font-size: 0.96rem; margin-bottom: 0.9rem;">Posted by <strong>{{ opp.org_display }}</strong></p>
+
+      <table class="detail-meta-table">
+        <tbody>
+          <tr>
+            <th>Location</th>
+            <td>{{ opp.location }}</td>
+          </tr>
+          <tr>
+            <th>Mode</th>
+            <td>{{ opp.mode }}</td>
+          </tr>
+          <tr>
+            <th>{% if opp.category == 'hackathon' %}Registration Deadline{% else %}Application Deadline{% endif %}</th>
+            <td>{{ opp.deadline }}{% if opp.expired %} (Expired){% endif %}</td>
+          </tr>
+          <tr>
+            <th>{% if opp.category == 'hackathon' %}Prize Amount{% else %}Stipend{% endif %}</th>
+            <td>{{ opp.stipend_or_prize or 'Not specified' }}</td>
+          </tr>
+          {% if opp.category == 'internship' %}
+            <tr>
+              <th>Duration</th>
+              <td>{{ opp.duration or 'Not specified' }}</td>
+            </tr>
+          {% else %}
+            <tr>
+              <th>Event Date</th>
+              <td>{{ opp.event_date or 'TBA' }}</td>
+            </tr>
+            <tr>
+              <th>Team Size</th>
+              <td>{{ opp.team_size or 'Open' }}</td>
+            </tr>
+          {% endif %}
+          <tr>
+            <th>Total Unique Records</th>
+            <td>{{ opp.applicant_count }}</td>
+          </tr>
+          {% if opp.has_valid_reg_url %}
+            <tr>
+              <th>Registration URL</th>
+              <td><a href="{{ opp.registration_link }}" target="_blank" rel="noopener noreferrer">{{ opp.registration_link }}</a></td>
+            </tr>
+          {% endif %}
+        </tbody>
+      </table>
+
+      <h3>Description</h3>
+      <p style="white-space: pre-line;">{{ opp.description }}</p>
+
+      <h3 style="margin-top: 1.15rem;">Required Skills</h3>
+      <div class="skill-tags" style="margin-bottom: 1rem;">
+        {% if opp.skills_list %}
+          {% for skill in opp.skills_list %}
+            <span class="skill-tag">{{ skill }}</span>
+          {% endfor %}
+        {% else %}
+          <span class="skill-tag neutral">No specific skills required</span>
+        {% endif %}
+      </div>
+
+      {% if opp.owner_org_description %}
+        <div style="border-top: 1px solid #D9DEE5; padding-top: 0.85rem; margin-top: 0.9rem;">
+          <h4>About {{ opp.org_display }}</h4>
+          <p style="margin-bottom: 0; font-size: 0.9rem;">{{ opp.owner_org_description }}</p>
+        </div>
+      {% endif %}
+    </div>
+
+    <aside>
+      {% if is_student %}
+        {% set pct = opp.match.percentage %}
+        {% set tone = 'high' if pct >= 70 else ('mid' if pct >= 40 else 'low') %}
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Skill Match</h3>
+            <span class="match-score {{ tone }}" style="font-size: 1.15rem;">{{ opp.match.percentage_display }}%</span>
+          </div>
+
+          <div class="progress-track lg" role="progressbar" aria-valuenow="{{ pct }}" aria-valuemin="0" aria-valuemax="100" style="margin-bottom: 0.45rem;">
+            <div class="progress-fill {{ tone }}" style="width: {{ pct }}%;"></div>
+          </div>
+          <p style="font-size: 0.8rem; color: #667385; margin-bottom: 0.9rem;">
+            Formula: (Matching skills / Required skills) &times; 100
+          </p>
+
+          {% if opp.match.no_requirements %}
+            <p style="font-size: 0.88rem; margin-bottom: 0.8rem;">
+              No specific skills are required for this listing (100% match).
+            </p>
+          {% else %}
+            <div style="margin-bottom: 0.8rem;">
+              <div style="font-size: 0.82rem; font-weight: 600; color: #1F6E43; margin-bottom: 0.35rem;">
+                Matching skills ({{ opp.match.matching_skills|length }})
+              </div>
+              <div class="skill-tags">
+                {% if opp.match.matching_skills %}
+                  {% for skill in opp.match.matching_skills %}
+                    <span class="skill-tag match">{{ skill }}</span>
+                  {% endfor %}
+                {% else %}
+                  <span class="skill-tag neutral">None yet</span>
+                {% endif %}
+              </div>
+            </div>
+
+            <div style="margin-bottom: 0.9rem;">
+              <div style="font-size: 0.82rem; font-weight: 600; color: #992B2B; margin-bottom: 0.35rem;">
+                Missing skills ({{ opp.match.missing_skills|length }})
+              </div>
+              <div class="skill-tags">
+                {% if opp.match.missing_skills %}
+                  {% for skill in opp.match.missing_skills %}
+                    <span class="skill-tag missing">{{ skill }}</span>
+                  {% endfor %}
+                {% else %}
+                  <span class="skill-tag match">All required skills matched</span>
+                {% endif %}
+              </div>
+            </div>
+          {% endif %}
+
+          <a href="{{ url_for('student_profile') }}" class="btn btn-secondary btn-sm">Update My Skills</a>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Application</h3>
+          </div>
+
+          {% if opp.applied_status %}
+            <div class="alert alert-{% if opp.applied_status in ('Accepted', 'Registration confirmed') %}success{% elif opp.applied_status == 'Rejected' %}error{% else %}warning{% endif %}" style="margin-bottom: 0.7rem;">
+              <span>
+                Status: <strong>{{ opp.applied_status }}</strong>
+                {% if opp.applied_status == 'Registration unverified' %}
+                  — complete your registration on the organizer's official website.
+                {% endif %}
+              </span>
+            </div>
+            <a href="{{ url_for('my_applications') }}" class="btn btn-secondary" style="width: 100%; margin-bottom: 0.5rem;">My Applications</a>
+          {% endif %}
+
+          {% if opp.expired %}
+            <div class="alert alert-error" style="margin-bottom: 0.7rem;">
+              <span>Deadline passed. New applications are closed.</span>
+            </div>
+            <button type="button" class="btn btn-secondary" style="width: 100%; margin-bottom: 0.5rem;" disabled>Closed</button>
+          {% elif not opp.has_valid_reg_url %}
+            <div class="alert alert-warning" style="margin-bottom: 0.7rem;">
+              <span>Registration link not available.</span>
+            </div>
+            <button type="button" class="btn btn-secondary" style="width: 100%; margin-bottom: 0.5rem;" disabled>Apply</button>
+          {% else %}
+            <form action="{{ url_for('apply_opportunity', opp_id=opp.id) }}" method="POST" target="_blank" rel="noopener noreferrer" style="margin-bottom: 0.5rem;">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-primary" style="width: 100%;">
+                {% if opp.applied_status %}Open Registration Link Again{% else %}Apply (Open Registration Link){% endif %}
+              </button>
+            </form>
+            <p class="form-hint" style="margin-bottom: 0.6rem;">
+              Clicking Apply opens the organizer's official registration link in a new tab. Complete your registration on their website.
+            </p>
+          {% endif %}
+
+          <form action="{{ url_for('toggle_save_opportunity', opp_id=opp.id) }}" method="POST">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn {% if opp.is_saved %}btn-saved{% else %}btn-secondary{% endif %}" style="width: 100%;">
+              {% if opp.is_saved %}Saved (Remove){% else %}Save Opportunity{% endif %}
+            </button>
+          </form>
+        </div>
+
+      {% elif is_owner %}
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Manage Listing</h3>
+          </div>
+          {% if not opp.has_valid_reg_url %}
+            <div class="alert alert-warning" style="margin-bottom: 0.7rem;">
+              <span>Please add a valid Registration URL so students can apply.</span>
+            </div>
+          {% endif %}
+          <p style="font-size: 0.9rem;">Unique student records: <strong>{{ opp.applicant_count }}</strong></p>
+          <div style="display: flex; flex-direction: column; gap: 0.45rem;">
+            <a href="{{ url_for('view_applicants', opp_id=opp.id) }}" class="btn btn-primary">View Applicants ({{ opp.applicant_count }})</a>
+            <a href="{{ url_for('edit_opportunity', opp_id=opp.id) }}" class="btn btn-secondary">Edit</a>
+            <form action="{{ url_for('delete_opportunity', opp_id=opp.id) }}" method="POST" data-confirm="Delete '{{ opp.title }}'? This will also remove associated applications.">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button type="submit" class="btn btn-danger" style="width: 100%;">Delete</button>
+            </form>
+          </div>
+        </div>
+
+      {% elif current_user and current_user['role'] == 'admin' %}
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Organizer View</h3>
+          </div>
+          <p style="margin-bottom: 0; font-size: 0.9rem;">Posted by <strong>{{ opp.org_display }}</strong>. You can only manage your own listings.</p>
+        </div>
+
+      {% else %}
+        <div class="panel">
+          <div class="panel-header">
+            <h3>Apply as a Student</h3>
+          </div>
+          <p style="font-size: 0.9rem;">Log in with a student account to view your skill match percentage, save this listing, and apply.</p>
+          <div style="display: flex; flex-direction: column; gap: 0.45rem;">
+            <a href="{{ url_for('login', role='student', next=url_for('opportunity_detail', opp_id=opp.id)) }}" class="btn btn-primary">Student Log In</a>
+            <a href="{{ url_for('register', role='student') }}" class="btn btn-secondary">Register as Student</a>
+          </div>
+        </div>
+      {% endif %}
+    </aside>
+  </div>
+</div>
+{% endblock %}
