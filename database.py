@@ -1,5 +1,5 @@
 """
-database.py - SQLite database setup, helpers, and demo data seeding for WayUp.
+database.py - SQLite database setup and connection helpers for WayUp.
 
 Tables:
     1. users
@@ -10,7 +10,6 @@ Tables:
 
 import os
 import sqlite3
-from werkzeug.security import generate_password_hash
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_DB_PATH = os.path.join(BASE_DIR, "wayup.db")
@@ -30,7 +29,7 @@ def get_db_connection(db_path=None):
 
 
 def init_db(db_path=None):
-    """Create the four core tables and seed demo data if the database is empty."""
+    """Create the four core tables if they do not exist."""
     conn = get_db_connection(db_path)
     try:
         conn.executescript(
@@ -68,18 +67,6 @@ def init_db(db_path=None):
                 stipend_or_prize TEXT,
                 team_size TEXT,
                 registration_link TEXT,
-                google_sheet_url TEXT,
-                google_sheet_id TEXT,
-                google_sheet_name TEXT DEFAULT 'Form Responses 1',
-                google_sheet_connected INTEGER NOT NULL DEFAULT 0,
-                google_sheet_status TEXT NOT NULL DEFAULT 'Not connected',
-                google_sheet_error TEXT,
-                google_sheet_last_sync TEXT,
-                google_sheet_headers_json TEXT,
-                google_sheet_col_map_json TEXT,
-                google_sheet_imported_count INTEGER NOT NULL DEFAULT 0,
-                google_sheet_matched_count INTEGER NOT NULL DEFAULT 0,
-                is_demo INTEGER NOT NULL DEFAULT 0,
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 FOREIGN KEY (admin_id) REFERENCES users (id) ON DELETE CASCADE
             );
@@ -92,31 +79,9 @@ def init_db(db_path=None):
                     CHECK(status IN ('Pending', 'Accepted', 'Rejected', 'Registration unverified', 'Registration confirmed')),
                 applied_at TEXT DEFAULT CURRENT_TIMESTAMP,
                 registration_code TEXT,
-                form_email TEXT,
-                form_student_name TEXT,
-                form_match_status TEXT NOT NULL DEFAULT 'Unmatched',
-                email_status TEXT NOT NULL DEFAULT 'Pending',
-                email_sent_at TEXT,
-                email_error TEXT,
                 UNIQUE (student_id, opportunity_id),
                 FOREIGN KEY (student_id) REFERENCES users (id) ON DELETE CASCADE,
                 FOREIGN KEY (opportunity_id) REFERENCES opportunities (id) ON DELETE CASCADE
-            );
-
-            CREATE TABLE IF NOT EXISTS form_responses (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                opportunity_id INTEGER NOT NULL,
-                submitted_email TEXT NOT NULL,
-                submitted_name TEXT DEFAULT '',
-                submitted_reg_code TEXT DEFAULT '',
-                extra_fields_json TEXT DEFAULT '{}',
-                match_status TEXT NOT NULL DEFAULT 'Needs review'
-                    CHECK(match_status IN ('Matched', 'Needs review')),
-                matched_application_id INTEGER,
-                imported_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                UNIQUE (opportunity_id, submitted_email, submitted_reg_code),
-                FOREIGN KEY (opportunity_id) REFERENCES opportunities (id) ON DELETE CASCADE,
-                FOREIGN KEY (matched_application_id) REFERENCES applications (id) ON DELETE SET NULL
             );
 
             CREATE TABLE IF NOT EXISTS saved_opportunities (
@@ -130,25 +95,11 @@ def init_db(db_path=None):
             );
             """
         )
-        # Safe non-destructive migration for existing databases missing Google Sheets columns
+
+        # Safe non-destructive migration for existing databases missing registration_link
         opp_cols = {row[1] for row in conn.execute("PRAGMA table_info(opportunities)").fetchall()}
-        opp_migrations = [
-            ("registration_link", "TEXT"),
-            ("google_sheet_url", "TEXT"),
-            ("google_sheet_id", "TEXT"),
-            ("google_sheet_name", "TEXT DEFAULT 'Form Responses 1'"),
-            ("google_sheet_connected", "INTEGER NOT NULL DEFAULT 0"),
-            ("google_sheet_status", "TEXT NOT NULL DEFAULT 'Not connected'"),
-            ("google_sheet_error", "TEXT"),
-            ("google_sheet_last_sync", "TEXT"),
-            ("google_sheet_headers_json", "TEXT"),
-            ("google_sheet_col_map_json", "TEXT"),
-            ("google_sheet_imported_count", "INTEGER NOT NULL DEFAULT 0"),
-            ("google_sheet_matched_count", "INTEGER NOT NULL DEFAULT 0"),
-        ]
-        for col_name, col_def in opp_migrations:
-            if col_name not in opp_cols:
-                conn.execute(f"ALTER TABLE opportunities ADD COLUMN {col_name} {col_def}")
+        if "registration_link" not in opp_cols:
+            conn.execute("ALTER TABLE opportunities ADD COLUMN registration_link TEXT")
 
         # Safe non-destructive migration to allow Registration unverified / confirmed statuses in applications
         app_sql_row = conn.execute(
@@ -184,20 +135,10 @@ def init_db(db_path=None):
             finally:
                 conn.execute("PRAGMA foreign_keys = ON")
 
-        # Safe non-destructive migrations for Google Form matching & email delivery tracking columns
+        # Safe non-destructive migration for registration_code column
         app_cols = {row[1] for row in conn.execute("PRAGMA table_info(applications)").fetchall()}
-        app_migrations = [
-            ("registration_code", "TEXT"),
-            ("form_email", "TEXT"),
-            ("form_student_name", "TEXT"),
-            ("form_match_status", "TEXT NOT NULL DEFAULT 'Unmatched'"),
-            ("email_status", "TEXT NOT NULL DEFAULT 'Not sent'"),
-            ("email_sent_at", "TEXT"),
-            ("email_error", "TEXT"),
-        ]
-        for col_name, col_def in app_migrations:
-            if col_name not in app_cols:
-                conn.execute(f"ALTER TABLE applications ADD COLUMN {col_name} {col_def}")
+        if "registration_code" not in app_cols:
+            conn.execute("ALTER TABLE applications ADD COLUMN registration_code TEXT")
 
         # Backfill unique Registration IDs for any existing application records
         missing_codes = conn.execute(
@@ -209,143 +150,6 @@ def init_db(db_path=None):
                 (f"WU-{row['id']:05d}", row["id"]),
             )
 
-        # Normalize legacy 'Not sent' email_status label to 'Pending'
-        conn.execute(
-            "UPDATE applications SET email_status = 'Pending' WHERE email_status IS NULL OR email_status = '' OR email_status = 'Not sent'"
-        )
-
-        # Safe non-destructive migration for form_responses.extra_fields_json
-        fr_cols = {row[1] for row in conn.execute("PRAGMA table_info(form_responses)").fetchall()}
-        if "extra_fields_json" not in fr_cols:
-            conn.execute("ALTER TABLE form_responses ADD COLUMN extra_fields_json TEXT DEFAULT '{}'")
-
         conn.commit()
-        seed_demo_data(conn)
     finally:
         conn.close()
-
-
-def seed_demo_data(conn):
-    """Populate initial demo login accounts once. Opportunities start empty so only admin-posted listings are stored."""
-    existing = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0]
-    if existing > 0:
-        return
-
-    student_pw = generate_password_hash("student123")
-    admin_pw = generate_password_hash("admin123")
-
-    # 3 Demo Students
-    students = [
-        (
-            "Aarav Sharma",
-            "aarav@student.edu",
-            student_pw,
-            "student",
-            None,
-            None,
-            None,
-            "National Institute of Engineering",
-            "Computer Science",
-            2027,
-            "Python, HTML, CSS, Flask, SQL",
-            "Web Development, Backend Systems, Civic Tech Hackathons",
-        ),
-        (
-            "Priya Nair",
-            "priya@student.edu",
-            student_pw,
-            "student",
-            None,
-            None,
-            None,
-            "St. Xavier's Technical College",
-            "Information Technology",
-            2026,
-            "JavaScript, HTML, CSS, UI/UX, Figma",
-            "Frontend Design, Design Sprints, Product Prototyping",
-        ),
-        (
-            "Rohan Verma",
-            "rohan@student.edu",
-            student_pw,
-            "student",
-            None,
-            None,
-            None,
-            "Greenfield Engineering College",
-            "Data Science",
-            2027,
-            "Python, SQL, Data Analysis, Pandas, Excel, C++",
-            "Analytics, Open Data Challenges, FinTech Internships",
-        ),
-    ]
-
-    # 2 Company Managers + 2 College Organizers
-    admins = [
-        (
-            "Ananya Mehta",
-            "hr@technova.com",
-            admin_pw,
-            "admin",
-            "company_manager",
-            "TechNova Solutions",
-            "A growing software engineering company building web tools and developer platforms for modern teams.",
-            None,
-            None,
-            None,
-            "",
-            "",
-        ),
-        (
-            "Vikram Kapoor",
-            "talent@cloudpulse.io",
-            admin_pw,
-            "admin",
-            "company_manager",
-            "CloudPulse Labs",
-            "Data infrastructure and cloud analytics firm offering hands-on student engineering internships.",
-            None,
-            None,
-            None,
-            "",
-            "",
-        ),
-        (
-            "Dr. Sneha Kulkarni",
-            "events@mitpune.edu",
-            admin_pw,
-            "admin",
-            "college_organizer",
-            "MIT Tech Institute",
-            "Annual student innovation cell hosting inter-college coding sprints, buildathons, and UI design jams.",
-            None,
-            None,
-            None,
-            "",
-            "",
-        ),
-        (
-            "Prof. Rajesh Iyer",
-            "hacks@greenfield.edu",
-            admin_pw,
-            "admin",
-            "college_organizer",
-            "Greenfield Engineering College",
-            "Department of Computing organizing sustainability and open-data hackathons for undergraduate students.",
-            None,
-            None,
-            None,
-            "",
-            "",
-        ),
-    ]
-
-    insert_user_sql = """
-        INSERT INTO users (
-            name, email, password_hash, role, organizer_type,
-            organization_name, organization_description,
-            college, branch, graduation_year, skills, interests
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    """
-    conn.executemany(insert_user_sql, students + admins)
-    conn.commit()

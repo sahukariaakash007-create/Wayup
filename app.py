@@ -50,7 +50,7 @@ VALID_STATUSES = (
 INTERNSHIP_MODES = ("Remote", "On-site")
 HACKATHON_MODES = ("Online", "Offline")
 
-# Ensure SQLite schema and demo data exist when the app starts
+# Ensure SQLite tables exist when the app starts
 init_db()
 
 
@@ -261,7 +261,7 @@ def admin_required(view):
 
 @app.route("/")
 def index():
-    """Public landing page introducing WayUp with featured demo highlights."""
+    """Public landing page introducing WayUp with active opportunities."""
     db = get_db()
     rows = _fetch_all_opportunities(db)
     student_skills = g.user["skills"] if (g.user and g.user["role"] == "student") else ""
@@ -454,7 +454,7 @@ def register():
         session["role"] = "admin"
         session["csrf_token"] = secrets.token_hex(16)
         flash(
-            "Organizer account created! (Demo mode: instant access enabled. Production requires verification.)",
+            "Organizer account created! You can now post and manage opportunities.",
             "success",
         )
         return redirect(url_for("admin_dashboard"))
@@ -581,22 +581,12 @@ def opportunity_detail(opp_id):
     student_skills = g.user["skills"] if is_student else ""
     applied_map, saved_set = _get_student_maps(db, g.user["id"]) if is_student else ({}, set())
 
-    student_reg_code = None
-    if is_student:
-        code_row = db.execute(
-            "SELECT registration_code FROM applications WHERE student_id = ? AND opportunity_id = ?",
-            (g.user["id"], opp_id),
-        ).fetchone()
-        if code_row:
-            student_reg_code = code_row["registration_code"]
-
     opp = _enrich_opportunity(row, student_skills, applied_map, saved_set)
     return render_template(
         "opportunity_detail.html",
         opp=opp,
         is_student=is_student,
         is_owner=is_owner,
-        student_reg_code=student_reg_code,
     )
 
 
@@ -1035,8 +1025,8 @@ def create_opportunity():
             INSERT INTO opportunities (
                 admin_id, title, category, organization_name, description,
                 required_skills, location, mode, deadline, event_date,
-                duration, stipend_or_prize, team_size, registration_link, is_demo
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0)
+                duration, stipend_or_prize, team_size, registration_link
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 g.user["id"],
@@ -1225,35 +1215,22 @@ def view_applicants(opp_id=None):
             flash("You can only view applicants for your own opportunities.", "error")
             return redirect(url_for("view_applicants"))
 
-        rows = db.execute(
-            """
-            SELECT a.id AS application_id, a.status, a.applied_at, a.registration_code,
-                   u.id AS student_id, u.name AS student_name, u.email AS student_email,
-                   u.college, u.branch, u.graduation_year, u.skills AS student_skills, u.interests,
-                   o.id AS opp_id, o.title AS opp_title, o.category, o.required_skills
-            FROM applications a
-            JOIN opportunities o ON o.id = a.opportunity_id
-            JOIN users u ON u.id = a.student_id
-            WHERE o.id = ? AND o.admin_id = ?
-            ORDER BY a.applied_at DESC, a.id DESC
-            """,
-            (opp_id, g.user["id"]),
-        ).fetchall()
-    else:
-        rows = db.execute(
-            """
-            SELECT a.id AS application_id, a.status, a.applied_at, a.registration_code,
-                   u.id AS student_id, u.name AS student_name, u.email AS student_email,
-                   u.college, u.branch, u.graduation_year, u.skills AS student_skills, u.interests,
-                   o.id AS opp_id, o.title AS opp_title, o.category, o.required_skills
-            FROM applications a
-            JOIN opportunities o ON o.id = a.opportunity_id
-            JOIN users u ON u.id = a.student_id
-            WHERE o.admin_id = ?
-            ORDER BY a.applied_at DESC, a.id DESC
-            """,
-            (g.user["id"],),
-        ).fetchall()
+    query = """
+        SELECT a.id AS application_id, a.status, a.applied_at, a.registration_code,
+               u.id AS student_id, u.name AS student_name, u.email AS student_email,
+               u.college, u.branch, u.graduation_year, u.skills AS student_skills, u.interests,
+               o.id AS opp_id, o.title AS opp_title, o.category, o.required_skills
+        FROM applications a
+        JOIN opportunities o ON o.id = a.opportunity_id
+        JOIN users u ON u.id = a.student_id
+        WHERE o.admin_id = ?
+    """
+    params = [g.user["id"]]
+    if opp_id is not None:
+        query += " AND o.id = ?"
+        params.append(opp_id)
+    query += " ORDER BY a.applied_at DESC, a.id DESC"
+    rows = db.execute(query, params).fetchall()
 
     applicants = []
     for r in rows:

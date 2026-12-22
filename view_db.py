@@ -31,7 +31,7 @@ def main():
     opps = conn.execute(
         """
         SELECT id, admin_id, title, category, organization_name,
-               required_skills, location, mode, deadline, stipend_or_prize, is_demo
+               required_skills, location, mode, deadline, stipend_or_prize
         FROM opportunities
         ORDER BY id
         """
